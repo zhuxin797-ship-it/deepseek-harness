@@ -575,7 +575,8 @@ export class SessionManager {
    * parentSessionId so the list nests it under its source. A child published
    * before Workspace attachment fails is also reconciled into the list.
    * @param opts - source session and the optional seq anchoring the cut.
-   * @returns the fork result (the child session id).
+   * @returns the fork RPC result envelope: `{ ok: true, value: { sessionId } }`
+   * on success, or `{ ok: false, error }` on business or transport failure.
    */
   async fork(
     opts: { sessionId: SessionId; atSeq?: number },

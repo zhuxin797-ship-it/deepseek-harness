@@ -170,6 +170,7 @@ export function ChatView({
   const openError = useSession(s => s.openError)
   const hasMore = useSession(s => s.hasMore)
   const loadingOlder = useSession(s => s.loadingOlder)
+  const olderError = useSession(s => s.olderError)
   const selectedCallId = useStore(s => s.selection?.callId)
   const [fileOpenError, setFileOpenError] = useState<{ path: string; message: string } | null>(null)
   const [fileOpenBusy, setFileOpenBusy] = useState(false)
@@ -427,6 +428,11 @@ export function ChatView({
               <button type="button" disabled={loadingOlder} onClick={loadOlderAnchored}>
                 {loadingOlder ? t('loading') : t('chat.loadOlder')}
               </button>
+            </div>
+          )}
+          {olderError !== null && (
+            <div className={css.openError}>
+              {t('chat.loadOlderError', { message: olderError.message, code: olderError.code })}
             </div>
           )}
           {order.map(nodeKey => (

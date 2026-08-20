@@ -72,6 +72,7 @@ export class Session implements SessionFace {
   private hasMore = false
   private openState: OpenState = 'cold'
   private openError: RpcError | null = null
+  private olderError: RpcError | null = null
   private openPromise: Promise<void> | null = null
   /** Bumped by resync to invalidate an in-flight doOpen: a reconnect must rebuild, never adopt
    *  a pre-disconnect open whose history request is already doomed. Stale doOpen
@@ -381,10 +382,15 @@ export class Session implements SessionFace {
   async loadOlder(): Promise<void> {
     if (this.openState !== 'open' || !this.hasMore || this.loadingOlder) return
     this.loadingOlder = true
+    this.olderError = null
     this.notifier.markDirty()
     try {
       const { result } = await this.history({ beforeSeq: this.baseSeq, maxMessages: PAGE_MESSAGES })
-      if (!result.ok) return // keep the window as-is; do not overwrite openError (open already succeeded)
+      if (!result.ok) {
+        // Surface the failure for a visible retry; keep the window and openError as-is (open already succeeded).
+        this.olderError = result.error
+        return
+      }
       const older = result.value.events
       if (older.length === 0) {
         this.hasMore = result.value.hasMore
@@ -406,6 +412,7 @@ export class Session implements SessionFace {
       this.hasMore = result.value.hasMore
       this.conversation.prepend(older.map(conversationInput), this.hasMore)
     } catch (error) {
+      this.olderError = transportError(error).error
       console.error('[web-runtime] loadOlder failed:', error)
     } finally {
       this.loadingOlder = false
@@ -765,6 +772,7 @@ export class Session implements SessionFace {
       openError: this.openError,
       hasMore: this.hasMore,
       loadingOlder: this.loadingOlder,
+      olderError: this.olderError,
       promptError: this.promptError,
       blank: this.blankBit,
       lastAgentError: this.lastAgentError,

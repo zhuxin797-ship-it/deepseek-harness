@@ -462,6 +462,8 @@ export interface ConversationSnapshot {
   openError: RpcError | null
   hasMore: boolean
   loadingOlder: boolean
+  /** Most recent `loadOlder` failure (business or folded transport); null after a successful page. */
+  olderError: RpcError | null
   promptError: PromptError | null
   /**
    * Whether this session still has an empty log (no user message yet).
